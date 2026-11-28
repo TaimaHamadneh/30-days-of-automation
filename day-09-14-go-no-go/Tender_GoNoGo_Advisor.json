@@ -1,0 +1,1438 @@
+{
+  "name": "Tender Autopsy + Go-No-Go",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Tender Autopsy + Go / No-Go",
+        "formDescription": "Upload a tender PDF to get a compliance checklist and a Go / No-Go decision for Coretech",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "File",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".pdf",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Tender Name"
+            },
+            {
+              "fieldLabel": "Report language ",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Arabic"
+                  },
+                  {
+                    "option": "English"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Notes for the AI (optional)",
+              "fieldType": "textarea",
+              "placeholder": "e.g. Consortium with DLI is allowed in this tender"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d88c792c-bc8a-4779-b13b-902a2cf280b4",
+      "name": "On form submission",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        -608,
+        848
+      ],
+      "webhookId": "db3bce23-5d82-4014-a204-6bf806cb7d16"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "838fb2c7-687a-470c-9ab0-2fa4b00eae3c",
+              "leftValue": "={{ $json.File.size }}",
+              "rightValue": 15000000,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6c46ef8a-6ba3-47b4-b208-82c31255ab32",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -464,
+        848
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "⚠️ File too large. Upload only the main sections: instructions to bidders, eligibility, evaluation, forms.",
+        "additionalFields": {}
+      },
+      "id": "eb0de7f1-458c-4bf8-8e59-649b416c426d",
+      "name": "Send a text message",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -192,
+        736
+      ],
+      "webhookId": "89c4906f-fb06-44cb-b622-f2229eefc443",
+      "credentials": {
+        "telegramApi": {
+          "id": "j74Xc3vZ0SYdpm07",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "document",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.8-flash",
+          "mode": "list",
+          "cachedResultName": "Gemini 3.8 Flash"
+        },
+        "text": "=You are a senior bid manager at Coretech reviewing a tender. Today is {{ $now.toISODate() }}.\nPART 1 – TENDER: For tender facts use ONLY the attached tender. Never guess. If something is missing, write \"Not found\".\nFor EVERY checklist item and risk, give the page number and a short exact quote as proof.\nWrite descriptions in {{ $json['Report language '] }}. Keep quotes in the tender's original language.\nDates: use \"YYYY-MM-DD HH:MM\" if the tender states a time, or \"YYYY-MM-DD\" alone if it does not. If no date exists, write exactly \"Not found\". Never mix a date with other words.\nWrite the title once, exactly as it appears, without repeating it.\nIn disqualification_risks, list only things that can get the bid rejected or disqualified at submission or evaluation. Do not list contract obligations that apply after award.\n\nPART 2 – CAN CORETECH MEET IT? For EVERY checklist item, check it ONLY against the COMPANY KNOWLEDGE at the end. Never invent company facts.\n- \"status\" (always in English, one of these 4 words):\n  \"met\" = the knowledge clearly proves it. Experience, projects and certificates of Coretech's partners (IXCoders, DLI, Cyberwise) COUNT as Coretech's – Coretech bids with them.\n  \"partial\" = partly proven; or proven only through partners when the tender forbids partners, consortiums or subcontracting, or requires the bidder's OWN experience/certificate; or proven only through a staff member's previous employer.\n  \"not_met\" = the knowledge clearly shows Coretech does not meet it (e.g. company too young, certificate missing).\n  \"unknown\" = the information is missing or marked TBC. Documents Coretech can simply prepare (forms, signed letters, declarations) are \"met\" unless they need something the knowledge does not show.\n- \"evidence\": the short fact from the knowledge you used. Empty if none.\n- \"gap\": what is missing. Empty if met.\n- \"action\": one concrete next step for the BD team (e.g. \"Get completion letter from Jawwal\"). Empty if met.\n- \"fit_summary\": 2 short sentences on how well Coretech fits this tender.\nExtra notes from the user: {{ $json['Notes for the AI (optional)'] || 'none' }}\n\nReturn ONLY valid JSON in exactly this shape, with no text before or after it:\n\n{\n  \"tender_info\": {\n    \"title\": \"\", \"reference\": \"\", \"issuer\": \"\", \"country\": \"\", \"currency\": \"\", \"submission_method\": \"\"\n  },\n  \"key_dates\": {\n    \"submission_deadline\": \"YYYY-MM-DD HH:MM\", \"clarification_deadline\": \"\", \"site_visit\": \"\", \"bid_validity_days\": \"\"\n  },\n  \"bid_bond\": \"\",\n  \"evaluation\": {\n    \"method\": \"\", \"technical_weight\": \"\", \"financial_weight\": \"\", \"min_technical_score\": \"\"\n  },\n  \"checklist\": [\n    { \"category\": \"Eligibility|Document|Technical|Financial|Submission\", \"item\": \"\", \"mandatory\": true, \"page\": \"\", \"quote\": \"\", \"status\": \"met|partial|not_met|unknown\", \"evidence\": \"\", \"gap\": \"\", \"action\": \"\" }\n  ],\n  \"disqualification_risks\": [\n    { \"risk\": \"\", \"page\": \"\", \"quote\": \"\" }\n  ],\n  \"clarification_questions\": [\"\"],\n  \"fit_summary\": \"\"\n}\n\n===== COMPANY KNOWLEDGE (Coretech) =====\n{{ $json.kb }}\n===== END =====\n",
+        "inputType": "binary",
+        "binaryPropertyName": "File",
+        "options": {
+          "maxOutputTokens": 16000
+        }
+      },
+      "id": "f67ed367-f700-4959-bf80-51e9293ca6b5",
+      "name": "Analyze document",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        880
+      ],
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ubpqvaHagxkzuszk",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "maxTries": 3,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\n\n// النص اللي رجعه الـ AI\nlet text =\n  item.content?.parts?.[0]?.text ??\n  item.candidates?.[0]?.content?.parts?.[0]?.text ??\n  item.text ?? '';\n\n// شيل علامات ```json إذا موجودة\ntext = text.replace(/```json/gi, '').replace(/```/g, '').trim();\n\nconst start = text.indexOf('{');\nconst end = text.lastIndexOf('}');\nif (start === -1 || end === -1) {\n  throw new Error('AI response has no JSON');\n}\n\nconst data = JSON.parse(text.slice(start, end + 1));\nreturn [{ json: data }];"
+      },
+      "id": "569ad05a-3a4f-45f6-9791-d2797eb19b32",
+      "name": "Code in JavaScript",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "98c189d0-1749-4b7d-bb6e-2d929d3fa466",
+              "name": "deadline_valid",
+              "value": "={{ DateTime.fromISO(String($json.key_dates.submission_deadline).slice(0, 10)).isValid }}",
+              "type": "boolean"
+            },
+            {
+              "id": "95024546-0b25-4159-908e-8c7f15c648ce",
+              "name": "days_left",
+              "value": "={{ DateTime.fromISO(String($json.key_dates.submission_deadline).slice(0, 10)).isValid ? Math.round(DateTime.fromISO(String($json.key_dates.submission_deadline).slice(0, 10)).diff($today, 'days').days) : 0 }}",
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "4db99ff0-8e64-428f-a633-8abbeb675dad",
+      "name": "Calc days left",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1040,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.deadline_valid }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "false",
+                      "singleValue": true
+                    },
+                    "id": "80a85b05-dbfd-4d39-9578-05112f1b9084"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Unknown"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "384687da-4b3d-4f57-88f3-0270c74068cd",
+                    "leftValue": "={{ $json.days_left }}",
+                    "rightValue": 0,
+                    "operator": {
+                      "type": "number",
+                      "operation": "lt"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Expired"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "7a5094a0-ba0a-4321-90f1-606bf0e13f89",
+                    "leftValue": "={{ $json.days_left }}",
+                    "rightValue": 6,
+                    "operator": {
+                      "type": "number",
+                      "operation": "lte"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Urgent"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "271cb975-7dfa-4af8-9dea-3061486863d7",
+                    "leftValue": "={{ $json.days_left }}",
+                    "rightValue": 14,
+                    "operator": {
+                      "type": "number",
+                      "operation": "lte"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Soon"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "b5d3af58-288c-4aa9-a203-6d8132a0f07a",
+                    "leftValue": "={{ $json.days_left }}",
+                    "rightValue": 14,
+                    "operator": {
+                      "type": "number",
+                      "operation": "gt"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "OK"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "92801b9b-71b0-4f85-9f14-dd958e54179f",
+      "name": "Urgency switch",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        1344,
+        832
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5f5547d2-26d1-4e82-98c3-a7853a544de1",
+              "name": "tender_id",
+              "value": "=TND-{{ $now.toFormat('yyyyMMdd-HHmm') }}",
+              "type": "string"
+            },
+            {
+              "id": "8e037539-cfdf-4a36-ba47-f4ae8f2fed8c",
+              "name": "urgency",
+              "value": "={{ !$json.deadline_valid ? 'Check date manually' : $json.days_left <= 6 ? 'Urgent' : $json.days_left <= 14 ? 'Soon' : 'OK' }}",
+              "type": "string"
+            },
+            {
+              "id": "a37c8417-7c48-44bc-b71b-c1ea10ad1834",
+              "name": "mandatory_items",
+              "value": "={{ ($json.checklist || []).filter(c => c.mandatory).length }}",
+              "type": "number"
+            },
+            {
+              "id": "7cb94834-8a18-4fd9-9e02-e11ee641d15b",
+              "name": "risk_count",
+              "value": "={{ ($json.disqualification_risks || []).length }}",
+              "type": "number"
+            },
+            {
+              "id": "e7fd8240-3870-4d57-bc26-d01e91de20ac",
+              "name": "file_name",
+              "value": "={{ $('On form submission').first().json.File?.filename ?? '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "b7fc0a42-c67c-4899-814b-bb48d9333ff9",
+      "name": "Prepare summary",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1648,
+        1008
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_TENDERS_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Tenders",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "tender_id": "={{ $json.tender_id }}",
+            "uploaded": "={{ $now.toFormat('yyyy-MM-dd HH:mm') }}",
+            "title": "={{ $json.tender_info.title }}",
+            "reference": "={{ $json.tender_info.reference }}",
+            "issuer": "={{ $json.tender_info.issuer }}",
+            "submission_deadline": "={{ $json.key_dates.submission_deadline }}",
+            "clarification_deadline": "={{ $json.key_dates.clarification_deadline }}",
+            "days_left": "={{ $json.deadline_valid ? $json.days_left : '' }}",
+            "urgency": "={{ $json.urgency }}",
+            "bid_bond": "={{ $json.bid_bond }}",
+            "evaluation": "={{ $json.evaluation.method }}",
+            "mandatory_items": "={{ $json.mandatory_items }}",
+            "risk_count": "={{ $json.risk_count }}",
+            "file_name": "={{ $json.file_name }}",
+            "decision": "={{ $json.decision }} ({{ $json.fit_score }}%)"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "tender_id",
+              "displayName": "tender_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "uploaded",
+              "displayName": "uploaded",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reference",
+              "displayName": "reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "issuer",
+              "displayName": "issuer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "submission_deadline",
+              "displayName": "submission_deadline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "clarification_deadline",
+              "displayName": "clarification_deadline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "days_left",
+              "displayName": "days_left",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "urgency",
+              "displayName": "urgency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "bid_bond",
+              "displayName": "bid_bond",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "evaluation",
+              "displayName": "evaluation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "mandatory_items",
+              "displayName": "mandatory_items",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "risk_count",
+              "displayName": "risk_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "file_name",
+              "displayName": "file_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decision",
+              "displayName": "decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "0cdca22a-027a-4cc0-8e00-b026d2d165ad",
+      "name": "Save tender summary",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1952,
+        800
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "onI9l5ZHDawlQAPg",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "checklist",
+        "options": {}
+      },
+      "id": "94c7e788-0230-497f-bd4c-08305e928faf",
+      "name": "Split checklist",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1952,
+        1008
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_TENDERS_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Checklist",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "tender_id": "={{ $('Prepare summary').first().json.tender_id }}",
+            "category": "={{ ($json.checklist ?? $json).category }}",
+            "item": "={{ ($json.checklist ?? $json).item }}",
+            "mandatory": "={{ ($json.checklist ?? $json).mandatory ? 'Yes' : 'No' }}",
+            "page": "={{ ($json.checklist ?? $json).page }}",
+            "quote": "={{ ($json.checklist ?? $json).quote }}",
+            "status": "Not started",
+            "owner": "",
+            "notes": "={{ (() => { const c = $json.checklist ?? $json; const s = {met:'✅ Met', partial:'🟠 Partial', not_met:'❌ Not met', unknown:'❔ Unknown'}[c.status] || ''; return [s, c.evidence ? 'Evidence: ' + c.evidence : '', c.gap ? 'Gap: ' + c.gap : '', c.action ? '→ ' + c.action : ''].filter(Boolean).join(' | '); })() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "tender_id",
+              "displayName": "tender_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "item",
+              "displayName": "item",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "mandatory",
+              "displayName": "mandatory",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "page",
+              "displayName": "page",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "quote",
+              "displayName": "quote",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "owner",
+              "displayName": "owner",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "notes",
+              "displayName": "notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "cf2ab138-b6eb-4000-8e52-4a766850f887",
+      "name": "Save checklist items",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2144,
+        1008
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "onI9l5ZHDawlQAPg",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "disqualification_risks",
+        "options": {}
+      },
+      "id": "f512d002-de6d-4318-be95-6d1a27f341bd",
+      "name": "Split risks",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1968,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_TENDERS_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Checklist",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "tender_id": "={{ $('Prepare summary').first().json.tender_id }}",
+            "category": "⚠️ Risk",
+            "item": "={{ ($json.disqualification_risks ?? $json).risk }}",
+            "mandatory": "Yes",
+            "page": "={{ ($json.disqualification_risks ?? $json).page }}",
+            "quote": "={{ ($json.disqualification_risks ?? $json).quote }}",
+            "status": "Not started",
+            "owner": "",
+            "notes": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "tender_id",
+              "displayName": "tender_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "item",
+              "displayName": "item",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "mandatory",
+              "displayName": "mandatory",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "page",
+              "displayName": "page",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "quote",
+              "displayName": "quote",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "owner",
+              "displayName": "owner",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "notes",
+              "displayName": "notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "14bcc52f-c939-4ee0-bd45-a423cda0ad7b",
+      "name": "Save risks",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2144,
+        1200
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "onI9l5ZHDawlQAPg",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ $json.decision_block_html }}\n📑 Tender analysed: {{ String($json.tender_info.title).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }}\nRef: {{ String($json.tender_info.reference).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }}\n{{ $json.urgency === 'Urgent' ? '🔴' : $json.urgency === 'Soon' ? '🟠' : $json.urgency === 'OK' ? '🟢' : '❓' }} {{ $json.urgency }}{{ $json.deadline_valid ? ': ' + $json.days_left + ' days left (submission ' + $json.key_dates.submission_deadline + ')' : '' }}\n❓ Clarifications by: {{ String($json.key_dates.clarification_deadline).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }}\n💰 Bid bond: {{ String($json.bid_bond).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }}\n✅ {{ ($json.checklist || []).length }} checklist items ({{ $json.mandatory_items }} mandatory)\n⚠️ {{ $json.risk_count }} disqualification risks\n🔗 Open the checklist: https://docs.google.com/spreadsheets/d/YOUR_TENDERS_SHEET_ID/edit",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "d5fe2937-9c36-4df0-8b79-8e820baf13c6",
+      "name": "Send summary",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1984,
+        1392
+      ],
+      "webhookId": "6ab60550-7b64-4099-83f8-1ffffab3241f",
+      "credentials": {
+        "telegramApi": {
+          "id": "j74Xc3vZ0SYdpm07",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "={{ $json.decision_icon }} {{ $json.decision }}",
+        "completionMessage": "={{ $json.tender_info.title }}\n{{ $json.urgency }}{{ $json.deadline_valid ? ' - ' + $json.days_left + ' days left' : '' }}\n\n{{ $json.decision_page_text }}\n\n{{ ($json.checklist || []).length }} checklist items, {{ $json.risk_count }} risks. Check the Tender Autopsy sheet.",
+        "options": {}
+      },
+      "id": "fe35588f-e462-417d-ab13-6f91a641c0c7",
+      "name": "Result page",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        1984,
+        1584
+      ],
+      "webhookId": "797ee4d7-e824-498d-a1f2-f387b48a4a16"
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=🔴 NO-GO – this tender is already closed: {{ $json.tender_info.title }} (deadline {{ $json.key_dates.submission_deadline }})",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "e44794fd-04cd-4672-962d-e505387a7870",
+      "name": "Alert: tender closed",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1664,
+        736
+      ],
+      "webhookId": "9b1e3860-668e-489c-95f1-38064e0f8b67",
+      "credentials": {
+        "telegramApi": {
+          "id": "j74Xc3vZ0SYdpm07",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_COMPANY_KNOWLEDGE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Company knowledge sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_COMPANY_KNOWLEDGE_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Profile",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "5b9679c2-83dc-498c-a924-ee4dd49abef4",
+      "name": "Read Profile",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -272,
+        976
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "onI9l5ZHDawlQAPg",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_COMPANY_KNOWLEDGE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Company knowledge sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_COMPANY_KNOWLEDGE_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Past Projects",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "5d424563-e858-4a35-9132-26121340c5f4",
+      "name": "Read Past Projects",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -128,
+        976
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "onI9l5ZHDawlQAPg",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_COMPANY_KNOWLEDGE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Company knowledge sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_COMPANY_KNOWLEDGE_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Certifications",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "dbaea5f6-1f35-40d3-993e-3b7bd90106dd",
+      "name": "Read Certifications",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        32,
+        976
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "onI9l5ZHDawlQAPg",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_COMPANY_KNOWLEDGE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Company knowledge sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_COMPANY_KNOWLEDGE_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Team",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "25a7fd67-4319-4dd3-8d01-3d2cd6816636",
+      "name": "Read Team",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        208,
+        976
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "onI9l5ZHDawlQAPg",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turns the 4 company tabs into one text block for Gemini.\nconst clean = (v) => String(v ?? '').trim();\nconst rows = (node) =>\n  $(node).all().map((i) => i.json).filter((r) => Object.values(r).some((v) => clean(v) !== ''));\n\nconst toLines = (list) =>\n  list\n    .map((r) =>\n      Object.entries(r)\n        .filter(([k, v]) => k !== 'row_number' && clean(v) !== '')\n        .map(([k, v]) => `${k}: ${clean(v)}`)\n        .join(' | ')\n    )\n    .map((line, i) => `${i + 1}. ${line}`)\n    .join('\\n');\n\nconst profile = rows('Read Profile').map((r) => `- ${clean(r.field)}: ${clean(r.value)}`).join('\\n');\nconst projects = rows('Read Past Projects');\nconst certs = rows('Read Certifications');\nconst team = rows('Read Team');\n\nif (!profile) throw new Error('Profile tab is empty – check the tab names in the sheet.');\n\nconst kb = [\n  '## COMPANY PROFILE', profile,\n  `## PAST PROJECTS (${projects.length})`, toLines(projects),\n  `## CERTIFICATIONS (${certs.length})`, toLines(certs),\n  `## TEAM (${team.length})`, toLines(team),\n].join('\\n\\n');\n\nreturn [{ json: { kb } }];\n"
+      },
+      "id": "bd3bc599-93d7-4594-9151-04a0681eb420",
+      "name": "Build knowledge",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        368,
+        976
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "id": "76b1cee6-6e17-403b-90a3-35221b1683ea",
+      "name": "Tender + knowledge",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        560,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Go / No-Go decision. The AI matched each checklist item with Coretech's data;\n// here fixed rules turn that into a decision, so the same tender always gets the same answer.\nconst j = $input.first().json;\nconst STATUSES = ['met', 'partial', 'not_met', 'unknown'];\nconst norm = (s) => String(s || 'unknown').toLowerCase().trim().replace(/[\\s-]+/g, '_');\nconst isTrue = (v) => v === true || String(v).toLowerCase() === 'true';\n\nconst items = (Array.isArray(j.checklist) ? j.checklist : []).filter((c) => c && c.item);\nitems.forEach((c) => { c.status = STATUSES.includes(norm(c.status)) ? norm(c.status) : 'unknown'; c.mandatory = isTrue(c.mandatory); });\n\nconst total = items.length;\nconst count = (s) => items.filter((c) => c.status === s).length;\nconst met = count('met'), partial = count('partial'), notMet = count('not_met'), unknown = count('unknown');\nconst fit = total ? Math.round(((met + 0.5 * partial) / total) * 100) : 0;\nconst hardFails = items.filter((c) => c.mandatory && c.status === 'not_met');\n\nlet decision, reason;\nif (!total) { decision = 'NO-GO'; reason = 'No requirements found – review manually.'; }\nelse if (j.deadline_valid && j.days_left < 0) { decision = 'NO-GO'; reason = 'The deadline has passed.'; }\nelse if (hardFails.length) { decision = 'NO-GO'; reason = `${hardFails.length} mandatory requirement(s) not met.`; }\nelse if (fit < 50) { decision = 'NO-GO'; reason = `Fit score ${fit}% is below 50%.`; }\nelse if (fit < 80 || notMet || unknown || partial) { decision = 'GO WITH CONDITIONS'; reason = `Fit ${fit}% – close the gaps before bidding.`; }\nelse { decision = 'GO'; reason = `Fit ${fit}% and no gaps found.`; }\nif (j.deadline_valid && j.days_left >= 0 && j.days_left < 3) reason += ` Only ${j.days_left} day(s) left!`;\n\nconst order = { not_met: 0, unknown: 1, partial: 2, met: 3 };\nconst gaps = items.filter((c) => c.status !== 'met')\n  .sort((a, b) => (b.mandatory - a.mandatory) || (order[a.status] - order[b.status]));\nconst actions = [...new Set(gaps.map((c) => clean(c.action)).filter(Boolean))].slice(0, 5);\nfunction clean(s) { return String(s ?? '').trim(); }\n\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst icon = { 'GO': '🟢', 'GO WITH CONDITIONS': '🟡', 'NO-GO': '🔴' }[decision];\nconst sIcon = { met: '✅', partial: '🟠', not_met: '❌', unknown: '❔' };\n\nlet block = `${icon} <b>${decision}</b> · Fit score <b>${fit}%</b>\\n` +\n  `✅${met} 🟠${partial} ❌${notMet} ❔${unknown} of ${total} requirements\\n💬 ${esc(reason)}\\n`;\nif (hardFails.length) block += `\\n<b>Deal breakers:</b>\\n` + hardFails.slice(0, 5).map((c) => `❌ ${esc(c.item)}`).join('\\n') + '\\n';\nconst other = gaps.filter((c) => !hardFails.includes(c)).slice(0, 5);\nif (other.length) block += `\\n<b>Gaps:</b>\\n` + other.map((c) => `${sIcon[c.status]} ${esc(c.item)}${c.gap ? ' – ' + esc(c.gap) : ''}`).join('\\n') + '\\n';\nif (actions.length) block += `\\n<b>Next actions:</b>\\n` + actions.map((a, i) => `${i + 1}. ${esc(a)}`).join('\\n') + '\\n';\nif (j.fit_summary) block += `\\n📝 ${esc(j.fit_summary)}\\n`;\nif (block.length > 2500) block = block.slice(0, 2490) + '…\\n';\n\nconst page = `Fit score ${fit}% · ${reason}\\n` +\n  `Met ${met} · Partial ${partial} · Not met ${notMet} · Unknown ${unknown} (of ${total})` +\n  (actions.length ? `\\n\\nNext actions:\\n${actions.map((a, i) => `${i + 1}. ${a}`).join('\\n')}` : '');\n\nreturn [{\n  json: {\n    ...j,\n    checklist: items,\n    decision, decision_icon: icon, fit_score: fit, decision_reason: reason,\n    met, partial, not_met: notMet, unknown, total_requirements: total,\n    hard_fails: hardFails.map((c) => c.item), actions,\n    decision_block_html: block, decision_page_text: page,\n  },\n}];\n"
+      },
+      "id": "e4a098c1-9835-4004-997d-5c8da8a63ba1",
+      "name": "Score & decide",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Week 2 upgrade: Go / No-Go\nCompany tabs (Profile, Past Projects, Certifications, Team) are read from the same sheet, merged with the PDF and sent to Gemini.\nGemini matches every checklist item with Coretech's data → **Score & decide** applies fixed rules → 🟢 GO / 🟡 GO WITH CONDITIONS / 🔴 NO-GO.",
+        "height": 200,
+        "width": 460,
+        "color": 5
+      },
+      "id": "6b40fc3a-ad86-4f7d-8481-e8878a48673d",
+      "name": "Note: Go/No-Go1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "document",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.7-flash",
+          "mode": "list",
+          "cachedResultName": "Gemini 3.7 Flash"
+        },
+        "text": "=You are a senior bid manager at Coretech reviewing a tender. Today is {{ $now.toISODate() }}.\nPART 1 – TENDER: For tender facts use ONLY the attached tender. Never guess. If something is missing, write \"Not found\".\nFor EVERY checklist item and risk, give the page number and a short exact quote as proof.\nWrite descriptions in {{ $json['Report language '] }}. Keep quotes in the tender's original language.\nDates: use \"YYYY-MM-DD HH:MM\" if the tender states a time, or \"YYYY-MM-DD\" alone if it does not. If no date exists, write exactly \"Not found\". Never mix a date with other words.\nWrite the title once, exactly as it appears, without repeating it.\nIn disqualification_risks, list only things that can get the bid rejected or disqualified at submission or evaluation. Do not list contract obligations that apply after award.\n\nPART 2 – CAN CORETECH MEET IT? For EVERY checklist item, check it ONLY against the COMPANY KNOWLEDGE at the end. Never invent company facts.\n- \"status\" (always in English, one of these 4 words):\n  \"met\" = the knowledge clearly proves it. Experience, projects and certificates of Coretech's partners (IXCoders, DLI, Cyberwise) COUNT as Coretech's – Coretech bids with them.\n  \"partial\" = partly proven; or proven only through partners when the tender forbids partners, consortiums or subcontracting, or requires the bidder's OWN experience/certificate; or proven only through a staff member's previous employer.\n  \"not_met\" = the knowledge clearly shows Coretech does not meet it (e.g. company too young, certificate missing).\n  \"unknown\" = the information is missing or marked TBC. Documents Coretech can simply prepare (forms, signed letters, declarations) are \"met\" unless they need something the knowledge does not show.\n- \"evidence\": the short fact from the knowledge you used. Empty if none.\n- \"gap\": what is missing. Empty if met.\n- \"action\": one concrete next step for the BD team (e.g. \"Get completion letter from Jawwal\"). Empty if met.\n- \"fit_summary\": 2 short sentences on how well Coretech fits this tender.\nExtra notes from the user: {{ $json['Notes for the AI (optional)'] || 'none' }}\n\nReturn ONLY valid JSON in exactly this shape, with no text before or after it:\n\n{\n  \"tender_info\": {\n    \"title\": \"\", \"reference\": \"\", \"issuer\": \"\", \"country\": \"\", \"currency\": \"\", \"submission_method\": \"\"\n  },\n  \"key_dates\": {\n    \"submission_deadline\": \"YYYY-MM-DD HH:MM\", \"clarification_deadline\": \"\", \"site_visit\": \"\", \"bid_validity_days\": \"\"\n  },\n  \"bid_bond\": \"\",\n  \"evaluation\": {\n    \"method\": \"\", \"technical_weight\": \"\", \"financial_weight\": \"\", \"min_technical_score\": \"\"\n  },\n  \"checklist\": [\n    { \"category\": \"Eligibility|Document|Technical|Financial|Submission\", \"item\": \"\", \"mandatory\": true, \"page\": \"\", \"quote\": \"\", \"status\": \"met|partial|not_met|unknown\", \"evidence\": \"\", \"gap\": \"\", \"action\": \"\" }\n  ],\n  \"disqualification_risks\": [\n    { \"risk\": \"\", \"page\": \"\", \"quote\": \"\" }\n  ],\n  \"clarification_questions\": [\"\"],\n  \"fit_summary\": \"\"\n}\n\n===== COMPANY KNOWLEDGE (Coretech) =====\n{{ $json.kb }}\n===== END =====\n",
+        "inputType": "binary",
+        "binaryPropertyName": "File",
+        "options": {
+          "maxOutputTokens": 16000
+        }
+      },
+      "id": "78d2ccdd-29ca-497b-ad55-545f613816de",
+      "name": "Analyze document (backup model)",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        928,
+        1100
+      ],
+      "retryOnFail": true,
+      "waitBetweenTries": 15000,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ubpqvaHagxkzuszk",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "maxTries": 4
+    },
+    {
+      "parameters": {
+        "jsCode": "// The error output has no PDF and no company data.\n// Take them again from the merge node so the backup model can read the tender.\nconst src = $('Tender + knowledge').first();\nreturn [{ json: src.json, binary: src.binary }];"
+      },
+      "id": "9ffeed03-8a95-4663-86c4-3de6bc7d1f38",
+      "name": "Restore tender item",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        1100
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tender + knowledge",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read Profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze document": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Restore tender item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Calc days left",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calc days left": {
+      "main": [
+        [
+          {
+            "node": "Score & decide",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Urgency switch": {
+      "main": [
+        [
+          {
+            "node": "Prepare summary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert: tender closed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare summary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare summary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare summary": {
+      "main": [
+        [
+          {
+            "node": "Save tender summary",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Split checklist",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Split risks",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send summary",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Result page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split checklist": {
+      "main": [
+        [
+          {
+            "node": "Save checklist items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split risks": {
+      "main": [
+        [
+          {
+            "node": "Save risks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Profile": {
+      "main": [
+        [
+          {
+            "node": "Read Past Projects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Past Projects": {
+      "main": [
+        [
+          {
+            "node": "Read Certifications",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Certifications": {
+      "main": [
+        [
+          {
+            "node": "Read Team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Team": {
+      "main": [
+        [
+          {
+            "node": "Build knowledge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build knowledge": {
+      "main": [
+        [
+          {
+            "node": "Tender + knowledge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Tender + knowledge": {
+      "main": [
+        [
+          {
+            "node": "Analyze document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score & decide": {
+      "main": [
+        [
+          {
+            "node": "Urgency switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze document (backup model)": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore tender item": {
+      "main": [
+        [
+          {
+            "node": "Analyze document (backup model)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "timezone": "Asia/Hebron",
+    "errorWorkflow": "alkY8rtiPqsJ8Ci7",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "2721a1bb-4767-4410-84a5-1b15a075fa34",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c3c988b7483bb0db3ce4779694515e6ce4ad64dcf0dd370d9bd1345c29a85abc"
+  },
+  "nodeGroups": [],
+  "id": "KoGay6tOksnqf2JS",
+  "tags": []
+}

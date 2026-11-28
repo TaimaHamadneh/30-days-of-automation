@@ -1,0 +1,7 @@
+{"tender_info":{"title":"Citizen Services Portal"},"deadline_valid":true,"days_left":19,"fit_summary":"Strong technical fit; financial documents need confirmation.",
+"checklist":[
+{"category":"Eligibility","item":"Company registered in Palestine","mandatory":true,"status":"met","evidence":"Reg. no. 562791962"},
+{"category":"Eligibility","item":"2 similar web & mobile projects in last 5 years with letters","mandatory":true,"status":"partial","gap":"Years and letters TBC","action":"Get 2 completion letters"},
+{"category":"Financial","item":"Bid bond 2%","mandatory":true,"status":"unknown","gap":"Bid bond capacity TBC","action":"Confirm bank guarantee with finance"},
+{"category":"Technical","item":"Payment gateway integration experience","mandatory":false,"status":"met","evidence":"Stripe, PayPal, Tap, E-Cash"},
+{"category":"Technical","item":"QA engineer with security testing","mandatory":true,"status":"met","evidence":"QA engineer, OWASP ZAP"}]}
