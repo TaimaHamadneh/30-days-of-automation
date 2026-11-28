@@ -15,10 +15,14 @@ I'm a computer engineer learning **RPA and AI automation** in 30 days (November 
 | [05](day-05) | Web robot with Playwright | Browser automation, selectors, waits |
 | [06](day-06) | Briefing to Telegram, every day at 7:00 | Telegram Bot API, `launchd` scheduling, alerts |
 | [07](day-07) | Job Radar Bot: 3 job APIs → Telegram + Excel tracker, matching all my CV roles | API normalization, filtering & scoring, state management |
+| [08](day-08) | BD lead intake pipeline in n8n: form → Google Sheets CRM → Telegram → Gmail draft | n8n basics, Form Trigger, IF, error output |
+| [09–14](day-09-14-go-no-go) | Tender Autopsy + Go / No-Go: AI reads a tender PDF, checks every requirement against our company data, and code decides if we should bid | n8n + Gemini, Merge, backup model, decision rules |
+
+Days 9–14 also have a **Python + HTML version**: [tender-go-no-go](https://github.com/TaimaHamadneh/tender-go-no-go)
 
 ## Plan
-- **Week 1:** Python automation, APIs, web scraping
-- **Week 2:** Workflow automation with n8n + AI
+- **Week 1:** Python automation, APIs, web scraping ✅
+- **Week 2:** Workflow automation with n8n + AI ✅
 - **Week 3:** RPA with UiPath
 - **Week 4:** AI agents + capstone project
 
