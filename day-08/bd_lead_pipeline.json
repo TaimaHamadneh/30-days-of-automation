@@ -1,0 +1,513 @@
+{
+  "name": "BD Lead Intake & Follow-up Pipeline (v2)",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "BD Lead Intake",
+        "formDescription": "Add a new business lead to the Coretech pipeline",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Client name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Company",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email"
+            },
+            {
+              "fieldLabel": "Phone"
+            },
+            {
+              "fieldLabel": "Source",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Referral"
+                  },
+                  {
+                    "option": "Event/Conference"
+                  },
+                  {
+                    "option": "LinkedIn"
+                  },
+                  {
+                    "option": "Website"
+                  },
+                  {
+                    "option": "Tender/RFP"
+                  },
+                  {
+                    "option": "Cold outreach"
+                  },
+                  {
+                    "option": "Existing client"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Service of interest",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Software Development"
+                  },
+                  {
+                    "option": "Cybersecurity"
+                  },
+                  {
+                    "option": "AI & Automation"
+                  },
+                  {
+                    "option": "ICT Solutions"
+                  },
+                  {
+                    "option": "Telecom Supply & Provisioning"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Estimated value (USD)",
+              "fieldType": "number",
+              "placeholder": "e.g. 15000"
+            },
+            {
+              "fieldLabel": "Next step",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Send intro email"
+                  },
+                  {
+                    "option": "Schedule meeting"
+                  },
+                  {
+                    "option": "Send proposal"
+                  },
+                  {
+                    "option": "Send quotation"
+                  },
+                  {
+                    "option": "Follow-up call"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Follow-up date",
+              "fieldType": "date",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Notes",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {
+          "path": "bd-lead-intake"
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "id": "b2881b26-8ed4-4f64-b82a-084f6d77ba4c",
+      "name": "New lead form",
+      "webhookId": "ad3f70d1-ae7f-4961-bc89-ad1d1a098723"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3e70c272-b16e-46a7-85e6-2b9b3322a947",
+              "name": "lead_id",
+              "value": "={{ 'LEAD-' + $now.toFormat('yyyyMMdd-HHmmss') }}",
+              "type": "string"
+            },
+            {
+              "id": "7ee744cb-f5b1-46b1-a2fe-8782f95cbce1",
+              "name": "created",
+              "value": "={{ $now.toFormat('yyyy-MM-dd') }}",
+              "type": "string"
+            },
+            {
+              "id": "63f256bf-ee4b-4fd3-a0b5-b22552d814fd",
+              "name": "stage",
+              "value": "New",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        220,
+        0
+      ],
+      "id": "87927a11-97dd-4ed4-b91b-ed8e7813ab25",
+      "name": "Prepare lead data"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "BD Pipeline",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "lead_id": "={{ $json.lead_id }}",
+            "created": "={{ $json.created }}",
+            "email": "={{ $json.Email }}",
+            "follow_up_date": "={{ $json['Follow-up date'] }}",
+            "client_name": "={{ $json['Client name'] }}",
+            "company": "={{ $json.Company }}",
+            "phone": "={{ $json.Phone }}",
+            "source": "={{ $json.Source }}",
+            "service": "={{ $json['Service of interest'] }}",
+            "next_step": "={{ $json['Next step'] }}",
+            "stage": "={{ $json.stage }}",
+            "notes": "={{ $json.Notes }}",
+            "est_value_usd": "={{ $json['Estimated value (USD)'] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "lead_id",
+              "displayName": "lead_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created",
+              "displayName": "created",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "client_name",
+              "displayName": "client_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "service",
+              "displayName": "service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "est_value_usd",
+              "displayName": "est_value_usd",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "stage",
+              "displayName": "stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "next_step",
+              "displayName": "next_step",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "follow_up_date",
+              "displayName": "follow_up_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "notes",
+              "displayName": "notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        440,
+        0
+      ],
+      "id": "0adb859d-a800-40f4-8764-041e571f4cd1",
+      "name": "Save to pipeline",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ZgCRU2yNqrZE4wcO",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=🎯 New lead registered\n👤 {{ $('Prepare lead data').item.json['Client name'] }} · 🏢 {{ $('Prepare lead data').item.json.Company }}\n📧 {{ $('Prepare lead data').item.json.Email || '—' }} · 📱 {{ $('Prepare lead data').item.json.Phone || '—' }}\n\n💼 Service: {{ $('Prepare lead data').item.json['Service of interest'] || '—' }}\n💰 Est. value: {{ $('Prepare lead data').item.json['Estimated value (USD)'] ? '$' + Number($('Prepare lead data').item.json['Estimated value (USD)']).toLocaleString('en-US') : 'Not set' }}\n📍 Source: {{ $('Prepare lead data').item.json.Source || '—' }}\n\n➡️ Next step: {{ $('Prepare lead data').item.json['Next step'] || '—' }}\n📅 Follow-up: {{ DateTime.fromISO($('Prepare lead data').item.json['Follow-up date']).toFormat('dd LLL yyyy') }}\n\n📝 {{ $('Prepare lead data').item.json.Notes || 'No notes' }}\n🆔 {{ $('Prepare lead data').item.json.lead_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        680,
+        -100
+      ],
+      "id": "958e6d44-ffca-473b-a8f9-99d2da02fcab",
+      "name": "Alert me on Telegram",
+      "webhookId": "1e22bd0f-26b5-4468-9dae-8f10738c3c83",
+      "credentials": {
+        "telegramApi": {
+          "id": "24qh4mt6HzBEgOFY",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=⚠️ Lead NOT saved to the pipeline!\n👤 {{ $('Prepare lead data').item.json['Client name'] }} · 🏢 {{ $('Prepare lead data').item.json.Company }}\n📅 Follow-up: {{ $('Prepare lead data').item.json['Follow-up date'] }}\nError: {{ $json.error?.message || 'unknown error' }}\nAdd it to the sheet manually and check the Google Sheets credential.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        680,
+        120
+      ],
+      "id": "c183476d-e3bf-4274-9d85-6925543ff32f",
+      "name": "Alert: lead NOT saved",
+      "webhookId": "fec521ed-a70c-4d74-aedc-8ec92d1f7110",
+      "credentials": {
+        "telegramApi": {
+          "id": "24qh4mt6HzBEgOFY",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3ba403fa-58d0-402b-84e2-09a1eca8259e",
+              "leftValue": "={{ $('Prepare lead data').item.json.Email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        900,
+        -100
+      ],
+      "id": "67e4a4c7-446c-4fec-9482-77004903ef8d",
+      "name": "Has email?"
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "=Great speaking with you – {{ $('Prepare lead data').item.json.Company }}",
+        "emailType": "text",
+        "message": "=Dear {{ $('Prepare lead data').item.json['Client name'] }},\n\nThank you for your time and for the interest {{ $('Prepare lead data').item.json.Company }} showed in {{ $('Prepare lead data').item.json['Service of interest'] ? 'our ' + $('Prepare lead data').item.json['Service of interest'] + ' work' : 'working with us' }}.\n\nAs a next step, I would like to {{ ({ 'Send intro email': 'share a short introduction about Coretech and how we can support you', 'Schedule meeting': 'schedule a meeting to discuss your needs in more detail', 'Send proposal': 'prepare and send you a tailored proposal', 'Send quotation': 'send you a detailed quotation', 'Follow-up call': 'arrange a short follow-up call' })[$('Prepare lead data').item.json['Next step']] || 'follow up with you' }}. I will get back to you by {{ DateTime.fromISO($('Prepare lead data').item.json['Follow-up date']).toFormat('dd LLLL yyyy') }}. In the meantime, please feel free to reach out with any questions.\n\nBest regards,\nTaima Hamadneh\nBusiness Development | Coretech",
+        "options": {
+          "sendTo": "={{ $('Prepare lead data').item.json.Email }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1120,
+        -200
+      ],
+      "id": "c7cfc741-2327-4735-b8b5-66b69fd49e76",
+      "name": "Draft follow-up email",
+      "webhookId": "288902f9-370d-48ad-a0f3-42d053f08a3e",
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "New lead form": {
+      "main": [
+        [
+          {
+            "node": "Prepare lead data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare lead data": {
+      "main": [
+        [
+          {
+            "node": "Save to pipeline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to pipeline": {
+      "main": [
+        [
+          {
+            "node": "Alert me on Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert: lead NOT saved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert me on Telegram": {
+      "main": [
+        [
+          {
+            "node": "Has email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has email?": {
+      "main": [
+        [
+          {
+            "node": "Draft follow-up email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}
